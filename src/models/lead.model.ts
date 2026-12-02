@@ -21,8 +21,6 @@ export interface Lead {
   id: string;                      // Document UID ngẫu nhiên trong Firestore
   leadCustomId: string;            // Mã định danh hiển thị thân thiện (VD: "TR-1001", "LD-1001")
   restaurantName: string;          // Tên thương mại của nhà hàng, quán ăn (Bắt buộc)
-  address?: string;                // Địa chỉ số nhà, tên đường của quán ăn (Tùy chọn)
-  city?: string;                   // Thành phố (Tùy chọn)
   state: string;                   // Mã 2 ký tự bang tại Mỹ viết hoa (VD: "VA", "CA", "TX") (Bắt buộc)
   hotline: string;                 // Số điện thoại chính của nhà hàng hiển thị định dạng chuẩn (Bắt buộc)
   cleanPhone: string;              // 10 chữ số phẳng (VD: "8046768299") được đánh Index chống trùng 20ms
@@ -32,6 +30,8 @@ export interface Lead {
   ownerEmail?: string;             // Địa chỉ email liên hệ của quán hoặc chủ quán (Tùy chọn)
   googleMapsUrl?: string;          // Đường dẫn định vị Google Maps để xem hình ảnh, vị trí quán (Tùy chọn)
   facebookUrl?: string;            // Đường dẫn Fanpage Facebook của nhà hàng (Tùy chọn)
+  posSystem?: string;              // Hệ thống POS / đặt hàng đang sử dụng (Mặc định: "Checking...")
+  reviewCount?: number;            // Số lượng đánh giá trên Google (Mặc định: 0)
   status: LeadStatus;              // Trạng thái hiện tại trong   bán hàng (7 trạng thái)
   assignedTo: string;              // UID của tài khoản Sales phụ trách lead này
   assignedPrefix: string;          // Tiền tố mã của Sales phụ trách (VD: "TR", "TC", "SH")

@@ -8,7 +8,7 @@
  */
 
 import crypto from 'crypto';
-import { LeadRepository, LeadSheetCounts } from '../repositories/lead.repository';
+import { LeadRepository } from '../repositories/lead.repository';
 import { LeadNoteRepository } from '../repositories/lead-note.repository';
 import { UserRepository } from '../repositories/user.repository';
 import {
@@ -16,7 +16,7 @@ import {
   ImportLeadsRequestDto,
   GetLeadsQueryDto,
   UpdateLeadRequestDto,
-  LEAD_SHEET_STATUSES,
+  FOLLOW_UP_STATUSES,
 } from '../dtos';
 import { Lead, LeadStatus } from '../models/lead.model';
 import { LeadNote } from '../models/lead-note.model';
@@ -140,15 +140,7 @@ export class LeadService {
       }
     }
 
-    // 3. Nếu có nhập nextCallDate ngay từ form tạo -> kiểm tra không được là ngày trong quá khứ
-    const today = new Date().toISOString().slice(0, 10);
-    if (dto.nextCallDate && dto.nextCallDate.trim() !== '') {
-      if (dto.nextCallDate < today) {
-        throw new Error(`Ngày hẹn gọi lại (${dto.nextCallDate}) không được nằm trong quá khứ!`);
-      }
-    }
-
-    // 4. Sinh mã định danh theo tiền tố của người tạo (kể cả khi hệ thống có nhiều Admin)
+    // 3. Sinh mã định danh theo tiền tố của người tạo (kể cả khi hệ thống có nhiều Admin)
     // Nếu Admin tạo -> mặc định chưa phân công để Admin tự bàn giao sau
     const isAdminCreator = currentUser.role === 'ADMIN';
     const prefix = currentUser.salesPrefix || 'LD';
@@ -160,8 +152,6 @@ export class LeadService {
       id: 'lead_' + crypto.randomUUID(),
       leadCustomId,
       restaurantName: dto.restaurantName,
-      address: dto.address || '',
-      city: dto.city || '',
       state: dto.state,
       hotline: dto.hotline,
       cleanPhone,
@@ -171,14 +161,16 @@ export class LeadService {
       ownerEmail: dto.ownerEmail || '',
       googleMapsUrl: dto.googleMapsUrl || '',
       facebookUrl: dto.facebookUrl || '',
-      status: 'NEW', // Mặc định khi mới tạo là NEW
+      posSystem: dto.posSystem?.trim() || 'Checking...',
+      reviewCount: dto.reviewCount ?? 0,
+      status: dto.status || 'NEW',
       assignedTo: isAdminCreator ? '' : currentUser.id,
       assignedPrefix: isAdminCreator ? '' : prefix,
       assignedName: isAdminCreator ? 'Chưa phân công' : currentUser.fullName,
       latestNote: dto.saleNote || '',
       callCount: 0,
       lastCallDate: null,
-      nextCallDate: dto.nextCallDate || null,
+      nextCallDate: null,
       dealValue: 0,
       aiEvaluation: dto.aiEvaluation || '',
       createdAt: now,
@@ -276,16 +268,6 @@ export class LeadService {
         });
         return;
       }
-      if (item.nextCallDate && item.nextCallDate < today) {
-        skippedInvalidCount++;
-        skippedDetails.push({
-          rowNumber,
-          restaurantName: item.restaurantName,
-          hotline: item.hotline,
-          reason: 'Ngày hẹn nằm trong quá khứ',
-        });
-        return;
-      }
       if (
         dbPhoneSet.has(cleanPhone) ||
         (cleanOwnerPhone.length >= 10 && dbPhoneSet.has(cleanOwnerPhone))
@@ -333,8 +315,6 @@ export class LeadService {
       id: 'lead_' + crypto.randomUUID(),
       leadCustomId: `${creatorPrefix}-${nextSeq++}`,
       restaurantName: entry.dto.restaurantName,
-      address: entry.dto.address || '',
-      city: entry.dto.city || '',
       state: entry.dto.state,
       hotline: entry.dto.hotline,
       cleanPhone: entry.cleanPhone,
@@ -344,7 +324,9 @@ export class LeadService {
       ownerEmail: entry.dto.ownerEmail || '',
       googleMapsUrl: entry.dto.googleMapsUrl || '',
       facebookUrl: entry.dto.facebookUrl || '',
-      status: 'NEW',
+      posSystem: entry.dto.posSystem?.trim() || 'Checking...',
+      reviewCount: entry.dto.reviewCount ?? 0,
+      status: entry.dto.status || 'NEW',
       // Sales import -> tự gán cho chính Sales; Admin import -> mặc định Chưa phân công
       assignedTo: isAdmin ? '' : currentUser.id,
       assignedPrefix: isAdmin ? '' : creatorPrefix,
@@ -352,7 +334,7 @@ export class LeadService {
       latestNote: entry.dto.saleNote || '',
       callCount: 0,
       lastCallDate: null,
-      nextCallDate: entry.dto.nextCallDate || null,
+      nextCallDate: null,
       dealValue: 0,
       aiEvaluation: entry.dto.aiEvaluation || '',
       createdAt: now,
@@ -401,15 +383,14 @@ export class LeadService {
     page: number;
     pageSize: number;
     totalPages: number;
-    sheetCounts: LeadSheetCounts;
+    statusCounts: Record<'ALL' | LeadStatus, number>;
   }> {
     // Nguyên tắc RBAC: Nếu là SALES -> bắt buộc chỉ lấy lead do mình phụ trách!
     const assignedToFilter = currentUser.role === 'SALES' ? currentUser.id : query.assignedTo;
 
-    const { items, total, sheetCounts } = await this.leadRepo.findLeads({
+    const { items, total, statusCounts } = await this.leadRepo.findLeads({
       assignedTo: assignedToFilter,
       status: query.status,
-      sheet: query.sheet,
       schedule: query.schedule,
       todayDate: query.todayDate,
       state: query.state,
@@ -426,7 +407,7 @@ export class LeadService {
       page: query.page,
       pageSize: query.limit,
       totalPages,
-      sheetCounts,
+      statusCounts,
     };
   }
 
@@ -472,7 +453,7 @@ export class LeadService {
 
     // QUY TẮC 1: Đổi sang nhóm bám đuổi (CALLING, LOW/HIGH INTERESTED, HOT_LEAD)
     // -> Bắt buộc có nextCallDate >= Today
-    if (dto.status && LEAD_SHEET_STATUSES.FOLLOW_UP.includes(dto.status)) {
+    if (dto.status && FOLLOW_UP_STATUSES.includes(dto.status)) {
       const activeNextCall = dto.nextCallDate !== undefined ? dto.nextCallDate : lead.nextCallDate;
 
       if (!activeNextCall || activeNextCall.trim() === '') {
@@ -517,15 +498,21 @@ export class LeadService {
       updates.cleanPhone = newClean;
     }
 
-    // Nếu có đổi SĐT chủ quán -> Quét chống trùng chéo
-    if (dto.ownerPhone && dto.ownerPhone !== lead.ownerPhone) {
-      const newOwnerClean = this.extractCleanPhone(dto.ownerPhone);
-      if (newOwnerClean.length >= 10) {
-        const existing = await this.leadRepo.findByCleanPhoneOrOwnerPhone(newOwnerClean);
-        if (existing && existing.id !== id) {
-          throw new Error(`Số điện thoại chủ quán mới ${dto.ownerPhone} đã trùng với nhà hàng "${existing.restaurantName}"!`);
+    // Nếu có đổi SĐT chủ quán -> Quét chống trùng chéo (nếu xóa trắng -> xóa luôn cleanOwnerPhone)
+    if (dto.ownerPhone !== undefined && dto.ownerPhone !== lead.ownerPhone) {
+      const trimmedOwnerPhone = dto.ownerPhone.trim();
+      if (trimmedOwnerPhone === '') {
+        updates.ownerPhone = '';
+        updates.cleanOwnerPhone = '';
+      } else {
+        const newOwnerClean = this.extractCleanPhone(trimmedOwnerPhone);
+        if (newOwnerClean.length >= 10) {
+          const existing = await this.leadRepo.findByCleanPhoneOrOwnerPhone(newOwnerClean);
+          if (existing && existing.id !== id) {
+            throw new Error(`Số điện thoại chủ quán mới ${trimmedOwnerPhone} đã trùng với nhà hàng "${existing.restaurantName}"!`);
+          }
+          updates.cleanOwnerPhone = newOwnerClean;
         }
-        updates.cleanOwnerPhone = newOwnerClean;
       }
     }
 

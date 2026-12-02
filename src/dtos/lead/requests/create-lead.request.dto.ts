@@ -24,9 +24,7 @@ export const CreateLeadRequestSchema = z.object({
     .min(10, 'Số điện thoại phải có ít nhất 10 chữ số!')
     .trim(),
 
-  // CÁC TRƯỜNG TÙY CHỌN (OPTIONAL - CÓ THỂ ĐIỀN SAU)
-  address: z.string().optional().default(''),
-  city: z.string().optional().default(''),
+  // CÁC TRƯỜNG TÙY CHỌN (OPTIONAL - KHỚP 100% KHUNG NHẬP LIỆU HÌNH 1)
   ownerName: z.string().optional().default(''),
   ownerPhone: z.string().optional().default(''),
   ownerEmail: z
@@ -44,12 +42,13 @@ export const CreateLeadRequestSchema = z.object({
     .url('Đường dẫn Facebook không hợp lệ!')
     .optional()
     .or(z.literal('')),
-  saleNote: z.string().optional().default(''),
-  nextCallDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày hẹn gọi lại phải theo định dạng YYYY-MM-DD!')
+  status: z
+    .enum(['NEW', 'CALLING', 'LOW_INTERESTED', 'HIGH_INTERESTED', 'HOT_LEAD', 'WON', 'LOST'])
     .optional()
-    .or(z.literal('')),
+    .default('NEW'),
+  posSystem: z.string().optional().default('Checking...'),
+  reviewCount: z.coerce.number().int().min(0, 'Review # không được âm!').optional().default(0),
+  saleNote: z.string().optional().default(''),
   aiEvaluation: z.string().optional().default(''),
 });
 
