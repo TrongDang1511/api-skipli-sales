@@ -42,7 +42,6 @@ export class AuthService {
       fullName: user.fullName,
       username: user.username,
       role: user.role,
-      salesPrefix: user.salesPrefix,
       isActive: user.isActive,
     };
   }
@@ -54,7 +53,6 @@ export class AuthService {
         email: user.email,
         role: user.role,
         fullName: user.fullName,
-        salesPrefix: user.salesPrefix,
       },
       env.jwtAccessSecret,
       { expiresIn: env.jwtAccessExpiresIn as jwt.SignOptions['expiresIn'] }
@@ -206,22 +204,15 @@ export class AuthService {
   }
 
   /**
-   * 4. SẾP MỜI NHÂN VIÊN (2 Nhánh Onboarding + Kiểm tra trùng SalesPrefix)
+   * 4. SẾP MỜI NHÂN VIÊN (2 Nhánh Onboarding)
    */
   async inviteUser(input: InviteUserRequestDto) {
     const cleanEmail = input.email.toLowerCase().trim();
-    const cleanPrefix = input.salesPrefix.toUpperCase().trim();
 
     // 1. Kiểm tra trùng Email
     const existingEmail = await this.userRepo.findByEmail(cleanEmail);
     if (existingEmail) {
       throw new Error(`Email '${cleanEmail}' đã được sử dụng trong hệ thống!`);
-    }
-
-    // 2. Kiểm tra trùng Sales Prefix
-    const existingPrefix = await this.userRepo.findBySalesPrefix(cleanPrefix);
-    if (existingPrefix) {
-      throw new Error(`Tiền tố Sales '${cleanPrefix}' đã thuộc về nhân viên (${existingPrefix.fullName}). Vui lòng chọn tiền tố khác!`);
     }
 
     const userId = 'usr_' + Date.now();
@@ -237,7 +228,6 @@ export class AuthService {
         email: cleanEmail,
         fullName: input.fullName.trim(),
         role: 'SALES',
-        salesPrefix: cleanPrefix,
         isActive: false,
         activationToken: token,
         activationExpiresAt: expiresAt,
@@ -267,7 +257,6 @@ export class AuthService {
         fullName: input.fullName.trim(),
         passwordHash,
         role: 'SALES',
-        salesPrefix: cleanPrefix,
         isActive: true,
         createdAt: now,
         updatedAt: now,

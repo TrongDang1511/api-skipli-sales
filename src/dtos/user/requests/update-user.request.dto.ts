@@ -16,16 +16,9 @@ export const UpdateUserRequestSchema = z
       .trim()
       .min(2, 'Họ và tên nhân viên phải từ 2 ký tự trở lên!')
       .optional(),
-    salesPrefix: z
-      .string()
-      .trim()
-      .min(1, 'Tiền tố tối thiểu 1 ký tự')
-      .max(4, 'Tiền tố tối đa 4 ký tự')
-      .transform((val) => val.toUpperCase())
-      .optional(),
   })
-  .refine((data) => data.fullName !== undefined || data.salesPrefix !== undefined, {
-    message: 'Vui lòng cung cấp ít nhất họ tên hoặc tiền tố cần cập nhật!',
+  .refine((data) => data.fullName !== undefined, {
+    message: 'Vui lòng cung cấp họ tên cần cập nhật!',
   });
 
 export type UpdateUserRequestDto = z.infer<typeof UpdateUserRequestSchema>;

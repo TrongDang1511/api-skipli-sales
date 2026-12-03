@@ -58,14 +58,7 @@ export class UserRepository {
   }
 
   /**
-   * 3. Tìm User theo Sales Prefix (đảm bảo mỗi bạn Sales có tiền tố duy nhất, tránh trùng mã Lead)
-   */
-  async findBySalesPrefix(prefix: string): Promise<User | null> {
-    return this.findOneByField('salesPrefix', prefix.toUpperCase().trim());
-  }
-
-  /**
-   * 4. Tìm User theo Username (đảm bảo không trùng tên đăng nhập khi kích hoạt)
+   * 3. Tìm User theo Username (đảm bảo không trùng tên đăng nhập khi kích hoạt)
    */
   async findByUsername(username: string): Promise<User | null> {
     return this.findOneByField('username', username.toLowerCase().trim());

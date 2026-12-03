@@ -16,11 +16,6 @@ export const InviteUserRequestSchema = z.object({
   fullName: z
     .string({ required_error: 'Vui lòng nhập họ và tên nhân viên!' })
     .min(2, 'Họ và tên nhân viên phải từ 2 ký tự trở lên!'),
-  salesPrefix: z
-    .string({ required_error: 'Vui lòng nhập tiền tố mã Lead!' })
-    .min(1, 'Tiền tố tối thiểu 1 ký tự')
-    .max(4, 'Tiền tố tối đa 4 ký tự')
-    .transform((val) => val.toUpperCase().trim()),
   mode: z.enum(['invite', 'direct'], {
     required_error: 'Vui lòng chọn hình thức bàn giao tài khoản (invite hoặc direct)!',
   }),

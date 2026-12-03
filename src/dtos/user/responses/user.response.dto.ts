@@ -15,7 +15,6 @@ export interface UserResponseDto {
   fullName: string;
   username?: string;
   role: UserRole;
-  salesPrefix: string;
   isActive: boolean;
   createdAt?: string;
 }

@@ -15,7 +15,6 @@ export interface User {
   fullName: string;                // Họ và tên hiển thị (VD: "Trọng", "Chị Sheryl")
   passwordHash?: string;           // Mật khẩu đã được mã hóa an toàn bằng bcryptjs
   role: UserRole;                  // 'ADMIN' (Quản trị/Sếp) hoặc 'SALES' (Nhân viên bán hàng)
-  salesPrefix: string;             // Tiền tố mã Lead cá nhân (VD: "TR" -> Lead sinh ra là TR-1001)
   isActive: boolean;               // Trạng thái tài khoản (true = đã kích hoạt, false = chờ kích hoạt)
   activationToken?: string | null; // Mã token kích hoạt tài khoản gửi qua email (hạn 24h)
   activationExpiresAt?: string | null; // Thời điểm hết hạn của token kích hoạt (ISO Timestamp)

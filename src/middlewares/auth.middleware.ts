@@ -17,7 +17,6 @@ export interface AuthRequest extends Request {
     email: string;
     role: 'ADMIN' | 'SALES';
     fullName: string;
-    salesPrefix: string;
   };
 }
 

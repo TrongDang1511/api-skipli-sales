@@ -24,7 +24,6 @@ function sanitizeUserForAdmin(u: User) {
     fullName: u.fullName,
     username: u.username,
     role: u.role,
-    salesPrefix: u.salesPrefix,
     isActive: u.isActive,
     createdAt: u.createdAt,
   };
@@ -144,17 +143,6 @@ export class UserController {
           success: false,
           message: 'Không tìm thấy nhân viên cần cập nhật!',
         });
-      }
-
-      if (validated.salesPrefix && validated.salesPrefix !== targetUser.salesPrefix) {
-        const existingPrefix = await userRepo.findBySalesPrefix(validated.salesPrefix);
-        if (existingPrefix && existingPrefix.id !== id) {
-          return res.status(400).json({
-            success: false,
-            message: `Tiền tố Sales '${validated.salesPrefix}' đã thuộc về nhân viên (${existingPrefix.fullName}).`,
-          });
-        }
-        targetUser.salesPrefix = validated.salesPrefix;
       }
 
       if (validated.fullName) {
