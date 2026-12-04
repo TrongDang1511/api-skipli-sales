@@ -26,6 +26,8 @@ export const GetLeadsQuerySchema = z.object({
     .optional(),
   schedule: z.enum(['TODAY', 'OVERDUE', 'UPCOMING', 'UNSCHEDULED']).optional(),
   todayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  createdFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  createdTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   search: z.string().optional().default(''),
   state: z.string().optional().default(''),
   assignedTo: z.string().optional(), // Dành cho Admin muốn xem lead của 1 bạn Sales cụ thể

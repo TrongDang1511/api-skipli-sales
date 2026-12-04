@@ -164,6 +164,8 @@ export class LeadRepository {
     status?: LeadStatus;
     schedule?: LeadScheduleFilter;
     todayDate?: string;
+    createdFrom?: string;
+    createdTo?: string;
     state?: string;
     search?: string;
     page?: number;
@@ -178,6 +180,8 @@ export class LeadRepository {
       status,
       schedule,
       todayDate,
+      createdFrom,
+      createdTo,
       state,
       search,
       page = 1,
@@ -208,16 +212,30 @@ export class LeadRepository {
       allLeads = allLeads.filter((l) => l.state?.toUpperCase() === state.toUpperCase());
     }
 
-    // Tìm kiếm trong bộ nhớ (hỗ trợ tìm theo tên quán, hotline, tên chủ quán hoặc mã lead)
+    // Tìm kiếm trong bộ nhớ (hỗ trợ tìm theo tên quán, Hotline, SĐT chủ quán, tên chủ quán hoặc mã lead)
     if (search && search.trim() !== '') {
       const keyword = search.toLowerCase().trim();
+      const digitsKeyword = keyword.replace(/\D/g, '');
       allLeads = allLeads.filter(
         (l) =>
           l.restaurantName.toLowerCase().includes(keyword) ||
           l.cleanPhone.includes(keyword) ||
+          (l.cleanOwnerPhone && l.cleanOwnerPhone.includes(keyword)) ||
+          (l.hotline && l.hotline.toLowerCase().includes(keyword)) ||
+          (l.ownerPhone && l.ownerPhone.toLowerCase().includes(keyword)) ||
+          (digitsKeyword.length >= 3 &&
+            (l.cleanPhone?.includes(digitsKeyword) || l.cleanOwnerPhone?.includes(digitsKeyword))) ||
           (l.ownerName && l.ownerName.toLowerCase().includes(keyword)) ||
           l.leadCustomId.toLowerCase().includes(keyword)
       );
+    }
+
+    // Lọc theo khoảng ngày tạo (Created Date) trong bộ nhớ
+    if (createdFrom) {
+      allLeads = allLeads.filter((l) => (l.createdAt || '').slice(0, 10) >= createdFrom);
+    }
+    if (createdTo) {
+      allLeads = allLeads.filter((l) => (l.createdAt || '').slice(0, 10) <= createdTo);
     }
 
     // Lọc theo Lịch gọi tiếp theo trong bộ nhớ

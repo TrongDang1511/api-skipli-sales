@@ -33,6 +33,20 @@ export const CreateLeadRequestSchema = z.object({
     .email('Địa chỉ email không đúng định dạng!')
     .optional()
     .or(z.literal('')),
+  ownerFacebookUrl: z
+    .string()
+    .url('Đường dẫn Facebook chủ quán không hợp lệ!')
+    .optional()
+    .or(z.literal('')),
+  websiteUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === '' || /^https?:\/\/.+/i.test(val) || /^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(val),
+      'Đường dẫn Website không hợp lệ (VD: https://nhahang.com)!'
+    )
+    .optional()
+    .or(z.literal('')),
   googleMapsUrl: z
     .string()
     .url('Đường dẫn Google Maps không hợp lệ!')
@@ -48,6 +62,15 @@ export const CreateLeadRequestSchema = z.object({
     .optional()
     .default('NEW'),
   posSystem: z.string().optional().default('Checking...'),
+  onlineOrdering: z
+    .union([z.array(z.string()), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return [] as string[];
+      const rawList = Array.isArray(val) ? val : val.split(',');
+      const cleaned = rawList.map((item) => item.trim()).filter((item) => item.length > 0);
+      return Array.from(new Set(cleaned));
+    }),
   reviewRating: z
     .union([z.number(), z.string(), z.null()])
     .optional()
